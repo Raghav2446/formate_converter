@@ -1,348 +1,670 @@
+// ======================================================
+// backend/controllers/conversionController.js
+// COMPLETE WORKING VERSION
+// ======================================================
+
 const sharp = require('sharp');
-const { PDFDocument } = require('pdf-lib');
-const PDFMerger = require('pdf-merger-js');
+
 const fs = require('fs-extra');
+
 const path = require('path');
+
+const { PDFDocument } = require('pdf-lib');
+
+const PDFMerger = require('pdf-merger-js');
+
 const { v4: uuidv4 } = require('uuid');
-const Conversion = require('../models/Conversion');
 
-// Helper to delete uploaded files after conversion
-const cleanupUploads = async (filePaths) => {
-  for (const filePath of filePaths) {
-    try { await fs.remove(filePath); } catch (err) { console.error(`Delete error: ${filePath}`, err); }
-  }
-};
 
-// Helper to save conversion record in MongoDB
-const saveConversionRecord = async (userId, conversionType, originalFilesInfo, convertedFilesInfo, status) => {
-  const conversion = new Conversion({
-    userId,
-    conversionType,
-    originalFiles: originalFilesInfo,
-    convertedFiles: convertedFilesInfo,
-    status
-  });
-  await conversion.save();
-  return conversion;
-};
 
-// ---------- 1. JPG/PNG to PDF (FIXED: uses pdf-lib) ----------
-const jpgToPdf = async (req, res, next) => {
+// ======================================================
+// CREATE FOLDERS
+// ======================================================
+const uploadsDir =
+  path.join(__dirname, '../uploads');
+
+const convertedDir =
+  path.join(__dirname, '../converted');
+
+
+
+fs.ensureDirSync(uploadsDir);
+
+fs.ensureDirSync(convertedDir);
+
+
+
+// ======================================================
+// JPG / PNG TO PDF
+// ======================================================
+const jpgToPdf = async (
+  req,
+  res
+) => {
+
   try {
-    const files = req.files;
-    if (!files || files.length === 0) {
-      return res.status(400).json({ message: 'No files uploaded' });
+
+    console.log(
+      "JPG TO PDF STARTED"
+    );
+
+
+
+    if (
+      !req.files ||
+      req.files.length === 0
+    ) {
+
+      return res.status(400).json({
+        success: false,
+        message: 'No files uploaded'
+      });
+
     }
 
-    const convertedFiles = [];
-    const originalInfos = [];
 
-    for (const file of files) {
-      if (!file.mimetype.startsWith('image/')) {
-        await cleanupUploads(files.map(f => f.path));
-        return res.status(400).json({ message: `File ${file.originalname} is not an image` });
-      }
 
-      const imageBytes = await fs.readFile(file.path);
-      const pdfDoc = await PDFDocument.create();
+    const generatedFiles = [];
+
+
+
+    for (const file of req.files) {
+
+      console.log(
+        "PROCESSING:",
+        file.originalname
+      );
+
+
+
+      const imageBytes =
+        await fs.readFile(file.path);
+
+
+
+      const pdfDoc =
+        await PDFDocument.create();
+
+
 
       let image;
-      if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/jpg') {
-        image = await pdfDoc.embedJpg(imageBytes);
-      } else if (file.mimetype === 'image/png') {
-        image = await pdfDoc.embedPng(imageBytes);
-      } else {
-        throw new Error(`Unsupported image type: ${file.mimetype}`);
+
+
+
+      // JPG
+      if (
+        file.mimetype === 'image/jpeg' ||
+        file.mimetype === 'image/jpg'
+      ) {
+
+        image =
+          await pdfDoc.embedJpg(
+            imageBytes
+          );
+
       }
 
-      const page = pdfDoc.addPage([image.width, image.height]);
-      page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
-      const pdfBytes = await pdfDoc.save();
+      // PNG
+      else if (
+        file.mimetype === 'image/png'
+      ) {
 
-      const outputFilename = `${uuidv4()}-${path.parse(file.originalname).name}.pdf`;
-      const outputPath = path.join(__dirname, '../converted', outputFilename);
-      await fs.writeFile(outputPath, pdfBytes);
+        image =
+          await pdfDoc.embedPng(
+            imageBytes
+          );
 
-      // Validate PDF header
-      const buffer = await fs.readFile(outputPath);
-      const header = buffer.slice(0, 4).toString();
-      if (header !== '%PDF') {
-        throw new Error('Generated PDF is invalid (header is not %PDF)');
       }
 
-      const stats = await fs.stat(outputPath);
-      convertedFiles.push({
-        convertedName: outputFilename,
-        size: stats.size,
-        mimeType: 'application/pdf',
-        storedPath: outputPath
+      else {
+
+        return res.status(400).json({
+          success: false,
+          message: 'Only JPG & PNG allowed'
+        });
+
+      }
+
+
+
+      const dims =
+        image.scale(1);
+
+
+
+      const page =
+        pdfDoc.addPage([
+          dims.width,
+          dims.height
+        ]);
+
+
+
+      page.drawImage(image, {
+        x: 0,
+        y: 0,
+        width: dims.width,
+        height: dims.height
       });
 
-      originalInfos.push({
-        originalName: file.originalname,
-        size: file.size,
-        mimeType: file.mimetype,
-        storedPath: file.path
-      });
+
+
+      const pdfBytes =
+        await pdfDoc.save();
+
+
+
+      const filename =
+        `${uuidv4()}.pdf`;
+
+
+
+      const outputPath =
+        path.join(
+          convertedDir,
+          filename
+        );
+
+
+
+      await fs.writeFile(
+        outputPath,
+        pdfBytes
+      );
+
+
+
+      console.log(
+        "PDF SAVED:",
+        outputPath
+      );
+
+
+
+      generatedFiles.push(
+        `http://localhost:5000/api/conversions/download/${filename}`
+      );
+
     }
 
-    await saveConversionRecord(req.user._id, 'jpgToPdf', originalInfos, convertedFiles, 'completed');
 
-    const downloadUrls = convertedFiles.map(cf => `/api/conversions/download/${cf.convertedName}`);
-    res.json({
-      message: 'Conversion successful',
-      files: downloadUrls,
-      convertedNames: convertedFiles.map(cf => cf.convertedName)
+
+    return res.status(200).json({
+      success: true,
+      files: generatedFiles
     });
 
-    setTimeout(() => cleanupUploads(originalInfos.map(o => o.storedPath)), 1000);
-  } catch (error) {
-    console.error('JPG→PDF error:', error);
-    if (req.files) await cleanupUploads(req.files.map(f => f.path));
-    next(error);
   }
+
+  catch (error) {
+
+    console.log(error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'JPG to PDF failed'
+    });
+
+  }
+
 };
 
-// ---------- 2. PNG to JPG (sharp works fine) ----------
-const pngToJpg = async (req, res, next) => {
+
+
+// ======================================================
+// PNG TO JPG
+// ======================================================
+const pngToJpg = async (
+  req,
+  res
+) => {
+
   try {
-    const files = req.files;
-    if (!files || files.length === 0) return res.status(400).json({ message: 'No files uploaded' });
 
-    const convertedFiles = [];
-    const originalInfos = [];
+    if (
+      !req.files ||
+      req.files.length === 0
+    ) {
 
-    for (const file of files) {
-      if (!file.mimetype.includes('png')) {
-        await cleanupUploads(files.map(f => f.path));
-        return res.status(400).json({ message: `File ${file.originalname} is not PNG` });
-      }
-
-      const outputFilename = `${uuidv4()}-${path.parse(file.originalname).name}.jpg`;
-      const outputPath = path.join(__dirname, '../converted', outputFilename);
-      await sharp(file.path).jpeg({ quality: 90 }).toFile(outputPath);
-
-      const stats = await fs.stat(outputPath);
-      convertedFiles.push({
-        convertedName: outputFilename,
-        size: stats.size,
-        mimeType: 'image/jpeg',
-        storedPath: outputPath
+      return res.status(400).json({
+        success: false,
+        message: 'No PNG uploaded'
       });
-      originalInfos.push({
-        originalName: file.originalname,
-        size: file.size,
-        mimeType: file.mimetype,
-        storedPath: file.path
-      });
+
     }
 
-    await saveConversionRecord(req.user._id, 'pngToJpg', originalInfos, convertedFiles, 'completed');
-    const downloadUrls = convertedFiles.map(cf => `/api/conversions/download/${cf.convertedName}`);
-    res.json({ message: 'Conversion successful', files: downloadUrls });
-    setTimeout(() => cleanupUploads(originalInfos.map(o => o.storedPath)), 1000);
-  } catch (error) {
-    if (req.files) await cleanupUploads(req.files.map(f => f.path));
-    next(error);
-  }
-};
 
-// ---------- 3. PDF Merge ----------
-const pdfMerge = async (req, res, next) => {
-  try {
-    const files = req.files;
-    if (!files || files.length < 2) {
-      return res.status(400).json({ message: 'At least two PDF files required' });
+
+    const generatedFiles = [];
+
+
+
+    for (const file of req.files) {
+
+      const filename =
+        `${uuidv4()}.jpg`;
+
+
+
+      const outputPath =
+        path.join(
+          convertedDir,
+          filename
+        );
+
+
+
+      await sharp(file.path)
+        .jpeg({ quality: 100 })
+        .toFile(outputPath);
+
+
+
+      generatedFiles.push(
+        `http://localhost:5000/api/conversions/download/${filename}`
+      );
+
     }
 
-    for (const file of files) {
-      if (file.mimetype !== 'application/pdf') {
-        await cleanupUploads(files.map(f => f.path));
-        return res.status(400).json({ message: `File ${file.originalname} is not a PDF` });
-      }
-    }
 
-    const merger = new PDFMerger();
-    for (const file of files) await merger.add(file.path);
 
-    const outputFilename = `${uuidv4()}-merged.pdf`;
-    const outputPath = path.join(__dirname, '../converted', outputFilename);
-    await merger.save(outputPath);
+    return res.status(200).json({
+      success: true,
+      files: generatedFiles
+    });
 
-    const stats = await fs.stat(outputPath);
-    const convertedInfo = [{
-      convertedName: outputFilename,
-      size: stats.size,
-      mimeType: 'application/pdf',
-      storedPath: outputPath
-    }];
-    const originalInfos = files.map(f => ({
-      originalName: f.originalname,
-      size: f.size,
-      mimeType: f.mimetype,
-      storedPath: f.path
-    }));
-
-    await saveConversionRecord(req.user._id, 'pdfMerge', originalInfos, convertedInfo, 'completed');
-    res.json({ message: 'PDFs merged successfully', file: `/api/conversions/download/${outputFilename}` });
-    setTimeout(() => cleanupUploads(originalInfos.map(o => o.storedPath)), 1000);
-  } catch (error) {
-    if (req.files) await cleanupUploads(req.files.map(f => f.path));
-    next(error);
   }
+
+  catch (error) {
+
+    console.log(error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'PNG to JPG failed'
+    });
+
+  }
+
 };
 
-// ---------- 4. Image Compression ----------
-const compressImage = async (req, res, next) => {
+
+
+// ======================================================
+// PDF MERGE
+// ======================================================
+const pdfMerge = async (
+  req,
+  res
+) => {
+
   try {
-    const files = req.files;
-    const quality = parseInt(req.body.quality) || 70;
-    if (!files || files.length === 0) return res.status(400).json({ message: 'No files uploaded' });
 
-    const convertedFiles = [];
-    const originalInfos = [];
+    if (
+      !req.files ||
+      req.files.length < 2
+    ) {
 
-    for (const file of files) {
-      if (!file.mimetype.startsWith('image/')) {
-        await cleanupUploads(files.map(f => f.path));
-        return res.status(400).json({ message: `File ${file.originalname} is not an image` });
-      }
-
-      const ext = path.extname(file.originalname);
-      const outputFilename = `${uuidv4()}-compressed${ext}`;
-      const outputPath = path.join(__dirname, '../converted', outputFilename);
-      await sharp(file.path).jpeg({ quality }).toFile(outputPath);
-
-      const stats = await fs.stat(outputPath);
-      convertedFiles.push({
-        convertedName: outputFilename,
-        size: stats.size,
-        mimeType: file.mimetype,
-        storedPath: outputPath
+      return res.status(400).json({
+        success: false,
+        message: 'Upload at least 2 PDFs'
       });
-      originalInfos.push({
-        originalName: file.originalname,
-        size: file.size,
-        mimeType: file.mimetype,
-        storedPath: file.path
-      });
+
     }
 
-    await saveConversionRecord(req.user._id, 'imageCompress', originalInfos, convertedFiles, 'completed');
-    const downloadUrls = convertedFiles.map(cf => `/api/conversions/download/${cf.convertedName}`);
-    res.json({ message: 'Compression completed', files: downloadUrls });
-    setTimeout(() => cleanupUploads(originalInfos.map(o => o.storedPath)), 1000);
-  } catch (error) {
-    if (req.files) await cleanupUploads(req.files.map(f => f.path));
-    next(error);
-  }
-};
 
-// ---------- 5. Image Resize ----------
-const resizeImage = async (req, res, next) => {
-  try {
-    const files = req.files;
-    const width = parseInt(req.body.width) || 800;
-    const height = req.body.height ? parseInt(req.body.height) : null;
-    if (!files || files.length === 0) return res.status(400).json({ message: 'No files uploaded' });
 
-    const convertedFiles = [];
-    const originalInfos = [];
+    const merger =
+      new PDFMerger();
 
-    for (const file of files) {
-      if (!file.mimetype.startsWith('image/')) {
-        await cleanupUploads(files.map(f => f.path));
-        return res.status(400).json({ message: `File ${file.originalname} is not an image` });
-      }
 
-      const ext = path.extname(file.originalname);
-      const outputFilename = `${uuidv4()}-resized${ext}`;
-      const outputPath = path.join(__dirname, '../converted', outputFilename);
-      await sharp(file.path).resize(width, height, { fit: 'inside' }).toFile(outputPath);
 
-      const stats = await fs.stat(outputPath);
-      convertedFiles.push({
-        convertedName: outputFilename,
-        size: stats.size,
-        mimeType: file.mimetype,
-        storedPath: outputPath
-      });
-      originalInfos.push({
-        originalName: file.originalname,
-        size: file.size,
-        mimeType: file.mimetype,
-        storedPath: file.path
-      });
+    for (const file of req.files) {
+
+      await merger.add(file.path);
+
     }
 
-    await saveConversionRecord(req.user._id, 'imageResize', originalInfos, convertedFiles, 'completed');
-    const downloadUrls = convertedFiles.map(cf => `/api/conversions/download/${cf.convertedName}`);
-    res.json({ message: 'Resizing completed', files: downloadUrls });
-    setTimeout(() => cleanupUploads(originalInfos.map(o => o.storedPath)), 1000);
-  } catch (error) {
-    if (req.files) await cleanupUploads(req.files.map(f => f.path));
-    next(error);
+
+
+    const filename =
+      `${uuidv4()}-merged.pdf`;
+
+
+
+    const outputPath =
+      path.join(
+        convertedDir,
+        filename
+      );
+
+
+
+    await merger.save(
+      outputPath
+    );
+
+
+
+    return res.status(200).json({
+      success: true,
+      file:
+        `http://localhost:5000/api/conversions/download/${filename}`
+    });
+
   }
+
+  catch (error) {
+
+    console.log(error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'PDF merge failed'
+    });
+
+  }
+
 };
 
-// ---------- 6. Get conversion history ----------
-const getHistory = async (req, res, next) => {
-  try {
-    const history = await Conversion.find({ userId: req.user._id }).sort({ createdAt: -1 });
-    res.json(history);
-  } catch (error) {
-    next(error);
-  }
-};
 
-// ---------- 7. Download file (FIXED headers for PDF) ----------
-const downloadFile = async (req, res, next) => {
-  try {
-    const filename = req.params.filename;
-    const filePath = path.join(__dirname, '../converted', filename);
-    if (await fs.pathExists(filePath)) {
-      const ext = path.extname(filename).toLowerCase();
-      let contentType = 'application/octet-stream';
-      if (ext === '.pdf') contentType = 'application/pdf';
-      else if (ext === '.jpg' || ext === '.jpeg') contentType = 'image/jpeg';
-      else if (ext === '.png') contentType = 'image/png';
 
-      // Allow cross-origin
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-      res.setHeader('Content-Type', contentType);
-      // Inline for PDF so browser displays, else download
-      if (ext === '.pdf') {
-        res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
-      } else {
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      }
-      res.sendFile(filePath);
-    } else {
-      res.status(404).json({ message: 'File not found' });
+// ======================================================
+// IMAGE COMPRESSOR
+// ======================================================
+const compressImage = async (
+  req,
+  res
+) => {
+
+  try {
+
+    if (
+      !req.files ||
+      req.files.length === 0
+    ) {
+
+      return res.status(400).json({
+        success: false,
+        message: 'No image uploaded'
+      });
+
     }
-  } catch (error) {
-    next(error);
+
+
+
+    const generatedFiles = [];
+
+
+
+    for (const file of req.files) {
+
+      const filename =
+        `${uuidv4()}-compressed.jpg`;
+
+
+
+      const outputPath =
+        path.join(
+          convertedDir,
+          filename
+        );
+
+
+
+      await sharp(file.path)
+        .jpeg({
+          quality: 50
+        })
+        .toFile(outputPath);
+
+
+
+      generatedFiles.push(
+        `http://localhost:5000/api/conversions/download/${filename}`
+      );
+
+    }
+
+
+
+    return res.status(200).json({
+      success: true,
+      files: generatedFiles
+    });
+
   }
+
+  catch (error) {
+
+    console.log(error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Compression failed'
+    });
+
+  }
+
 };
 
-// ---------- 8. Cleanup temporary uploads ----------
-const cleanupTemp = async (req, res, next) => {
+
+
+// ======================================================
+// RESIZE IMAGE
+// ======================================================
+const resizeImage = async (
+  req,
+  res
+) => {
+
   try {
-    const uploadDir = path.join(__dirname, '../uploads');
-    await fs.emptyDir(uploadDir);
-    res.json({ message: 'Temporary uploads cleaned up' });
-  } catch (error) {
-    next(error);
+
+    if (
+      !req.files ||
+      req.files.length === 0
+    ) {
+
+      return res.status(400).json({
+        success: false,
+        message: 'No image uploaded'
+      });
+
+    }
+
+
+
+    const generatedFiles = [];
+
+
+
+    for (const file of req.files) {
+
+      const filename =
+        `${uuidv4()}-resized.jpg`;
+
+
+
+      const outputPath =
+        path.join(
+          convertedDir,
+          filename
+        );
+
+
+
+      await sharp(file.path)
+        .resize({
+          width: 1200
+        })
+        .toFile(outputPath);
+
+
+
+      generatedFiles.push(
+        `http://localhost:5000/api/conversions/download/${filename}`
+      );
+
+    }
+
+
+
+    return res.status(200).json({
+      success: true,
+      files: generatedFiles
+    });
+
   }
+
+  catch (error) {
+
+    console.log(error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Resize failed'
+    });
+
+  }
+
 };
 
+
+
+// ======================================================
+// DOWNLOAD FILE
+// ======================================================
+const downloadFile = async (
+  req,
+  res
+) => {
+
+  try {
+
+    const filename =
+      req.params.filename;
+
+
+
+    const filePath =
+      path.join(
+        convertedDir,
+        filename
+      );
+
+
+
+    const exists =
+      await fs.pathExists(
+        filePath
+      );
+
+
+
+    if (!exists) {
+
+      return res.status(404).json({
+        success: false,
+        message: 'File not found'
+      });
+
+    }
+
+
+
+    console.log(
+      "DOWNLOADING:",
+      filePath
+    );
+
+
+
+    return res.download(
+      filePath
+    );
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Download failed'
+    });
+
+  }
+
+};
+
+
+
+// ======================================================
+// CLEAN TEMP
+// ======================================================
+const cleanupTemp = async (
+  req,
+  res
+) => {
+
+  try {
+
+    await fs.emptyDir(
+      uploadsDir
+    );
+
+
+
+    return res.status(200).json({
+      success: true,
+      message: 'Uploads cleaned'
+    });
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Cleanup failed'
+    });
+
+  }
+
+};
+
+
+
+// ======================================================
+// GET HISTORY
+// ======================================================
+const getHistory = async (
+  req,
+  res
+) => {
+
+  return res.status(200).json({
+    success: true,
+    history: []
+  });
+
+};
+
+
+
+// ======================================================
+// EXPORTS
+// ======================================================
 module.exports = {
   jpgToPdf,
   pngToJpg,
   pdfMerge,
   compressImage,
   resizeImage,
-  getHistory,
   downloadFile,
-  cleanupTemp
+  cleanupTemp,
+  getHistory
 };

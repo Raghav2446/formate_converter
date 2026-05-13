@@ -1,112 +1,402 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-  <title>Convertify | Universal File Converter</title>
-  <!-- External styles & scripts -->
-  <link rel="stylesheet" href="style.css">
-  <!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-  <!-- Google Fonts: Inter -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>
+    Convertify | Universal File Converter
+  </title>
+
+  <!-- CSS -->
+  <link
+    rel="stylesheet"
+    href="style.css"
+  >
+
+  <!-- Font Awesome -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+  >
+
+  <!-- Google Fonts -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
 </head>
+
 <body>
 
-<div class="container">
-  <!-- Navbar -->
-  <nav class="navbar">
-    <div class="logo">
-      <i class="fas fa-file-alt"></i> Convertify
-    </div>
-    <ul class="nav-links">
-      <li><a href="#">Home</a></li>
-      <li><a href="#">Features</a></li>
-      <li><a href="#">Convert</a></li>
-      <li><a href="#">Pricing</a></li>
-    </ul>
-    <button class="btn-outline"><i class="fas fa-user"></i> Sign In</button>
-  </nav>
+  <div class="container">
 
-  <!-- Hero -->
-  <div class="hero">
-    <h1>Universal File Converter</h1>
-    <p>Drag, drop & convert instantly — images, PDFs & more. Secure, fast, and modern.</p>
+    <!-- ========================= -->
+    <!-- NAVBAR -->
+    <!-- ========================= -->
+    <nav class="navbar">
+
+      <div class="logo">
+        <i class="fas fa-file-alt"></i>
+        Convertify
+      </div>
+
+      <ul class="nav-links">
+        <li><a href="#">Home</a></li>
+        <li><a href="#">Features</a></li>
+        <li><a href="#">Convert</a></li>
+        <li><a href="#">Pricing</a></li>
+      </ul>
+
+      <button class="btn-outline">
+        <i class="fas fa-user"></i>
+        Sign In
+      </button>
+
+    </nav>
+
+
+
+    <!-- ========================= -->
+    <!-- HERO -->
+    <!-- ========================= -->
+    <div class="hero">
+
+      <h1>
+        Universal File Converter
+      </h1>
+
+      <p>
+        Drag, drop & convert instantly —
+        images, PDFs & more.
+        Secure, fast, and modern.
+      </p>
+
+    </div>
+
+
+
+    <!-- ========================= -->
+    <!-- FILE UPLOAD -->
+    <!-- ========================= -->
+    <div class="upload-section">
+
+      <div
+        id="dropzone"
+        class="dropzone"
+      >
+
+        <i class="fas fa-cloud-upload-alt"></i>
+
+        <p>
+          Drag & Drop files here
+          or click to browse
+        </p>
+
+        <p class="upload-subtitle">
+          Supports Images & PDFs
+        </p>
+
+        <!-- IMPORTANT -->
+        <input
+          type="file"
+          id="fileInput"
+          multiple
+          hidden
+          accept="image/*,application/pdf"
+        >
+
+      </div>
+
+
+
+      <!-- FILE LIST -->
+      <div
+        id="fileListContainer"
+        class="file-list"
+      >
+
+        <div class="empty-files">
+          No files selected
+        </div>
+
+      </div>
+
+    </div>
+
+
+
+    <!-- ========================= -->
+    <!-- TOOLS -->
+    <!-- ========================= -->
+    <h2 class="section-title">
+      ⚡ Conversion tools
+    </h2>
+
+    <div
+      class="conversion-grid"
+      id="conversionGrid"
+    >
+
+
+      <!-- JPG TO PDF -->
+      <div
+        class="card"
+        data-convert="jpgToPdf"
+      >
+
+        <div class="card-icon">
+          <i class="fas fa-file-image"></i>
+          →
+          <i class="fas fa-file-pdf"></i>
+        </div>
+
+        <h3>JPG to PDF</h3>
+
+        <p>
+          Convert images to PDF documents
+        </p>
+
+        <button class="convert-btn">
+          Convert Now
+        </button>
+
+      </div>
+
+
+
+      <!-- PNG TO JPG -->
+      <div
+        class="card"
+        data-convert="pngToJpg"
+      >
+
+        <div class="card-icon">
+          <i class="fas fa-file-image"></i>
+          →
+          <i class="fas fa-image"></i>
+        </div>
+
+        <h3>PNG to JPG</h3>
+
+        <p>
+          High quality JPEG conversion
+        </p>
+
+        <button class="convert-btn">
+          Convert Now
+        </button>
+
+      </div>
+
+
+
+      <!-- PDF MERGE -->
+      <div
+        class="card"
+        data-convert="pdfMerge"
+      >
+
+        <div class="card-icon">
+          <i class="fas fa-object-group"></i>
+        </div>
+
+        <h3>PDF Merge</h3>
+
+        <p>
+          Combine multiple PDF files
+        </p>
+
+        <button class="convert-btn">
+          Convert Now
+        </button>
+
+      </div>
+
+
+
+      <!-- COMPRESS -->
+      <div
+        class="card"
+        data-convert="imageCompressor"
+      >
+
+        <div class="card-icon">
+          <i class="fas fa-compress-alt"></i>
+        </div>
+
+        <h3>Image Compressor</h3>
+
+        <p>
+          Reduce image size
+        </p>
+
+        <button class="convert-btn">
+          Convert Now
+        </button>
+
+      </div>
+
+
+
+      <!-- RESIZE -->
+      <div
+        class="card"
+        data-convert="resizeImage"
+      >
+
+        <div class="card-icon">
+          <i class="fas fa-expand-alt"></i>
+        </div>
+
+        <h3>Resize Image</h3>
+
+        <p>
+          Smart image resizing
+        </p>
+
+        <button class="convert-btn">
+          Convert Now
+        </button>
+
+      </div>
+
+    </div>
+
+
+
+    <!-- ========================= -->
+    <!-- PROGRESS -->
+    <!-- ========================= -->
+    <div
+      id="progressWrapper"
+      class="progress-area"
+      style="display:none;"
+    >
+
+      <div
+        id="progressFill"
+        class="progress-fill"
+      ></div>
+
+    </div>
+
+
+
+    <!-- ========================= -->
+    <!-- RESULT PANEL -->
+    <!-- ========================= -->
+    <div
+      id="resultPanel"
+      class="result-area"
+      style="display:none;"
+    >
+
+      <div class="result-title">
+
+        <i class="fas fa-download"></i>
+
+        Converted files ready
+
+      </div>
+
+
+
+      <!-- IMPORTANT -->
+      <div
+        id="downloadButtonsList"
+        class="download-buttons"
+      ></div>
+
+    </div>
+
+
+
+    <!-- ========================= -->
+    <!-- FEATURES -->
+    <!-- ========================= -->
+    <div class="features">
+
+      <div class="feature-item">
+
+        <i
+          class="fas fa-bolt"
+          style="font-size:2rem;color:#2563eb;"
+        ></i>
+
+        <h3>Lightning Fast</h3>
+
+        <p>
+          Process files in seconds
+        </p>
+
+      </div>
+
+
+
+      <div class="feature-item">
+
+        <i
+          class="fas fa-lock"
+          style="font-size:2rem;color:#2563eb;"
+        ></i>
+
+        <h3>Privacy First</h3>
+
+        <p>
+          Secure local processing
+        </p>
+
+      </div>
+
+
+
+      <div class="feature-item">
+
+        <i
+          class="fas fa-chart-line"
+          style="font-size:2rem;color:#2563eb;"
+        ></i>
+
+        <h3>Smart Compression</h3>
+
+        <p>
+          Optimized results
+        </p>
+
+      </div>
+
+    </div>
+
+
+
+    <!-- ========================= -->
+    <!-- FOOTER -->
+    <!-- ========================= -->
+    <footer>
+
+      <p>
+        © 2025 Convertify —
+        Universal file converter.
+        All rights reserved.
+      </p>
+
+    </footer>
+
   </div>
 
-  <!-- Drag & Drop Upload Section -->
-  <div class="upload-section">
-    <div id="dropzone" class="dropzone">
-      <i class="fas fa-cloud-upload-alt"></i>
-      <p>Drag & Drop files here or click to browse</p>
-      <p style="font-size: 0.75rem; margin-top: 8px;">Supports images, PDFs (max 25MB each)</p>
-      <input type="file" id="fileInput" multiple style="display: none;" accept="image/*,application/pdf">
-    </div>
-    <div id="fileListContainer" class="file-list">
-      <!-- dynamic file chips appear -->
-    </div>
-  </div>
 
-  <!-- Conversion Options Cards -->
-  <h2 style="margin-top: 20px;">⚡ Conversion tools</h2>
-  <div class="conversion-grid" id="conversionGrid">
-    <!-- Card JPG to PDF -->
-    <div class="card" data-convert="jpgToPdf">
-      <div class="card-icon"><i class="fas fa-file-image"></i> ➜ <i class="fas fa-file-pdf"></i></div>
-      <h3>JPG to PDF</h3>
-      <p>Convert images to PDF documents</p>
-      <button class="convert-btn">Convert Now</button>
-    </div>
-    <!-- PNG to JPG -->
-    <div class="card" data-convert="pngToJpg">
-      <div class="card-icon"><i class="fas fa-file-image"></i> ➜ <i class="fas fa-image"></i></div>
-      <h3>PNG to JPG</h3>
-      <p>High quality JPEG conversion</p>
-      <button class="convert-btn">Convert Now</button>
-    </div>
-    <!-- PDF Merge -->
-    <div class="card" data-convert="pdfMerge">
-      <div class="card-icon"><i class="fas fa-object-group"></i></div>
-      <h3>PDF Merge</h3>
-      <p>Combine multiple PDF files</p>
-      <button class="convert-btn">Convert Now</button>
-    </div>
-    <!-- Image Compressor -->
-    <div class="card" data-convert="imageCompressor">
-      <div class="card-icon"><i class="fas fa-compress-alt"></i></div>
-      <h3>Image Compressor</h3>
-      <p>Reduce file size, keep quality</p>
-      <button class="convert-btn">Convert Now</button>
-    </div>
-    <!-- Resize Image -->
-    <div class="card" data-convert="resizeImage">
-      <div class="card-icon"><i class="fas fa-expand-alt"></i></div>
-      <h3>Resize Image</h3>
-      <p>Scale to 1200px width (smart)</p>
-      <button class="convert-btn">Convert Now</button>
-    </div>
-  </div>
 
-  <!-- Progress & Result -->
-  <div id="progressWrapper" class="progress-area">
-    <div id="progressFill" class="progress-fill"></div>
-  </div>
-  <div id="resultPanel" class="result-area">
-    <div class="result-title"><i class="fas fa-download"></i> Converted files ready</div>
-    <div id="downloadButtonsList" class="download-buttons"></div>
-  </div>
+  <!-- IMPORTANT -->
+  <script src="script.js"></script>
 
-  <!-- Features Section -->
-  <div class="features">
-    <div class="feature-item"><i class="fas fa-bolt" style="font-size: 2rem; color:#2563eb;"></i><h3>Lightning Fast</h3><p>Process files in seconds</p></div>
-    <div class="feature-item"><i class="fas fa-lock" style="font-size: 2rem; color:#2563eb;"></i><h3>Privacy First</h3><p>Local processing & SSL</p></div>
-    <div class="feature-item"><i class="fas fa-chart-line" style="font-size: 2rem; color:#2563eb;"></i><h3>Smart Compression</h3><p>AI optimised results</p></div>
-  </div>
-  <footer>
-    <p>© 2025 Convertify — Universal file converter. All rights reserved.</p>
-  </footer>
-</div>
-
-<script src="script.js"></script>
 </body>
+
 </html>
